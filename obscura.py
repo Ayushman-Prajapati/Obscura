@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+import os, sys, time, shutil, base64
+
+# Safe import for termcolor — fallback to no-color
+try:
+    from termcolor import colored
+except Exception:
+    def colored(s, color=None, attrs=None): return s
+
+from modules import image_stego, audio_stego, video_stego, utils
+
+# ---------- Animated banner (same as before) ----------
+BANNER_ART = [
+r"       /\_/\       ",
+r"     _( o.o )_     ",
+r"    /  > ^ <  \    ",
+r"   /  /     \  \   ",
+r"  (  )       (  )  ",
+r"   ''         ''   ",
+r"    [   HIDDEN   ]    ",
+r"     \  SECRET  /    ",
+r"      \_______/      ",
+]
+TAGLINE = "Hide Anything. Reveal Everything. — Obscura"
+
+def clear(): os.system('cls' if os.name == 'nt' else 'clear')
+def center_text(line, width):
+    if len(line) >= width: return line
+    pad = (width - len(line)) // 2
+    return ' ' * pad + line
+
+def animate_banner(duration_seconds=2.5, fps=20):
+    cols, _ = shutil.get_terminal_size((80, 24))
+    typing_text = " O B S C U R A "
+    clear()
+    typed = ""
+    for ch in typing_text:
+        typed += ch
+        print("\n")
+        print(center_text(colored(typed, "cyan", attrs=["bold"]), cols))
+        time.sleep(0.06)
+        clear()
+    frames = int(duration_seconds * fps)
+    for i in range(frames):
+        offset = int((cols // 2 - 30) * (1 + 0.5 * ( -1 + 2 * (i/frames))))
+        clear()
+        print("\n")
+        for art_line in BANNER_ART:
+            out = (" " * max(0, offset)) + art_line
+            print(center_text(colored(out, "magenta", attrs=["bold"]), cols))
+        pulse = (i % 6) < 3
+        tag_col = "yellow" if pulse else None
+        print("\n")
+        print(center_text(colored(TAGLINE, tag_col), cols))
+        time.sleep(1.0 / fps)
+    time.sleep(0.2); clear()
+
+def print_static_banner():
+    cols, _ = shutil.get_terminal_size((80, 24))
+    for art_line in BANNER_ART:
+        print(center_text(colored(art_line, "magenta", attrs=["bold"]), cols))
+    print("\n" + center_text(colored(TAGLINE, "yellow"), cols) + "\n")
+
+# ---------- Menus ----------
+def main_menu():
+    print(colored("Choose an action:", "yellow"))
+    print("1. Hide data")
+    print("2. Extract data")
+    print("3. Exit")
+    return input(colored("\nEnter choice (1/2/3): ", "green")).strip()
+
+def what_to_hide_menu():
+    clear(); print_static_banner()
+    print(colored("What data do you want to hide?", "yellow"))
+    print("1. Text")
+    print("2. File (any type)  ← gets Base64-wrapped")
+    print("3. Back")
+    return input(colored("\nEnter choice (1/2/3): ", "green")).strip()
+
+def where_to_hide_menu():
+    clear(); print_static_banner()
+    print(colored("Choose a carrier (where to hide):", "yellow"))
+    print("1. Image")
+    print("2. Audio (WAV)")
+    print("3. Video (MP4/AVI)")
+    print("4. Back")
+    return input(colored("\nEnter choice (1/2/3/4): ", "green")).strip()
+
+def extract_from_menu():
+    clear(); print_static_banner()
+    print(colored("Extract from:", "yellow"))
+    print("1. Image")
+    print("2. Audio")
+    print("3. Video")
+    print("4. Back")
+    return input(colored("\nEnter choice (1/2/3/4): ", "green")).strip()
+
+# ---------- Helpers ----------
+def ensure_dirs():
+    for p in ("steg_inputs/images","steg_inputs/audio","steg_inputs/video","steg_inputs/text",
+              "steg_outputs/images","steg_outputs/audio","steg_outputs/video"):
+        os.makedirs(p, exist_ok=True)
+
+def pick_text():
+    # Either pick a text file or type inline text
+    print(colored("\nProvide secret text:", "yellow"))
+    print("1. Pick a file from steg_inputs/text")
+    print("2. Type it now")
+    ch = input("Choice (1/2): ").strip()
+    if ch == "1":
+        path = utils.choose_file("steg_inputs/text")
+        if not path: return None
+        with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+            return f.read()
+    elif ch == "2":
+        return input("\nEnter text to hide: ")
+    else:
+        print(colored("[!] Invalid choice.", "red")); return None
+
+def pick_file_as_base64():
+    fpath = utils.choose_file("steg_inputs")
+    if not fpath: return None
+    with open(fpath, 'rb') as f:
+        b64 = base64.b64encode(f.read()).decode('ascii')
+    fname = os.path.basename(fpath)
+    # Add a simple header so you can reconstruct later after extraction
+    # Format: OBSCURA_FILE::<filename>::<base64-data>
+    wrapped = f"OBSCURA_FILE::{fname}::{b64}"
+    print(colored(f"[i] Wrapped file '{fname}' as Base64 text for embedding.", "cyan"))
+    return wrapped
+
+def do_hide_text_into_carrier(secret_text):
+    while True:
+        carrier = where_to_hide_menu()
+        if carrier == "1":
+            img = utils.choose_file("steg_inputs/images")
+            if not img: return
+            out = os.path.join("steg_outputs/images", f"stego_{os.path.basename(img)}")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            image_stego.hide_text_in_image(img, secret_text, out)
+            break
+        elif carrier == "2":
+            aud = utils.choose_file("steg_inputs/audio")
+            if not aud: return
+            out = os.path.join("steg_outputs/audio", f"stego_{os.path.basename(aud)}")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            audio_stego.hide_text_in_audio(aud, secret_text, out)
+            break
+        elif carrier == "3":
+            vid = utils.choose_file("steg_inputs/video")
+            if not vid: return
+            out = os.path.join("steg_outputs/video", f"stego_{os.path.basename(vid)}")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            video_stego.hide_text_in_video(vid, secret_text, out)
+            break
+        elif carrier == "4":
+            break
+        else:
+            print(colored("[!] Invalid option.", "red")); time.sleep(0.8)
+
+# ---------- Main flow ----------
+def run_obscura():
+    try:
+        animate_banner()
+    except KeyboardInterrupt:
+        clear()
+    clear(); print_static_banner()
+
+    while True:
+        choice = main_menu()
+
+        if choice == "1":
+            # HIDE DATA
+            while True:
+                what = what_to_hide_menu()
+                if what == "1":  # Text
+                    secret = pick_text()
+                    if secret: do_hide_text_into_carrier(secret)
+                    break
+                elif what == "2":  # File -> wrap as Base64 text
+                    wrapped = pick_file_as_base64()
+                    if wrapped: do_hide_text_into_carrier(wrapped)
+                    break
+                elif what == "3":
+                    break
+                else:
+                    print(colored("[!] Invalid option.", "red")); time.sleep(0.8)
+
+        elif choice == "2":
+            # EXTRACT
+            src = extract_from_menu()
+            if src == "1":
+                img = utils.choose_file("steg_outputs/images") or utils.choose_file("steg_inputs/images")
+                if img: image_stego.extract_text_from_image(img)
+                print(colored("\n[i] If the output starts with 'OBSCURA_FILE::<name>::<base64>', copy the base64 and decode to recover the file.", "cyan"))
+            elif src == "2":
+                aud = utils.choose_file("steg_outputs/audio") or utils.choose_file("steg_inputs/audio")
+                if aud: audio_stego.extract_text_from_audio(aud)
+                print(colored("\n[i] If the output starts with 'OBSCURA_FILE::<name>::<base64>', copy the base64 and decode to recover the file.", "cyan"))
+            elif src == "3":
+                vid = utils.choose_file("steg_outputs/video") or utils.choose_file("steg_inputs/video")
+                if vid: video_stego.extract_text_from_video(vid)
+                print(colored("\n[i] If the output starts with 'OBSCURA_FILE::<name>::<base64>', copy the base64 and decode to recover the file.", "cyan"))
+            elif src == "4":
+                pass
+            else:
+                print(colored("[!] Invalid option.", "red"))
+
+        elif choice == "3":
+            print(colored("\nGoodbye! Stay obscure. 🕶️", "cyan")); sys.exit(0)
+        else:
+            print(colored("[!] Invalid option.", "red"))
+
+        input(colored("\nPress Enter to continue...", "yellow"))
+        clear(); print_static_banner()
+
+if __name__ == "__main__":
+    ensure_dirs()
+    run_obscura()
