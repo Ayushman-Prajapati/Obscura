@@ -62,17 +62,38 @@ Follow the on-screen menu to **Hide** or **Extract** data.
 
 ```mermaid
 graph TD
-    Start([Start Obscura]) --> Menu{Main Menu}
-    Menu -->|1. Hide Data| Input[Select Input Type]
-    Input -->|Text| Payload[Enter Text]
-    Input -->|File| Payload[Select File to Embed]
-    Payload --> Carrier[Select Carrier Media\n(Image/Audio/Video)]
-    Carrier --> Process[Processing...]
-    Process --> Output([Save Stego File])
+    Start([Start Obscura]) --> MainMenu{Main Menu}
     
-    Menu -->|2. Extract Data| Extract[Select Carrier Type]
-    Extract --> StegoFile[Input Stego File]
-    StegoFile --> Reveal([Reveal Secret Data])
+    %% Hide Data Path
+    MainMenu -->|1. Hide Data| InputType{Select Input}
+    InputType -->|Text| EnterText[Enter Secret Text]
+    InputType -->|File| SelectFile[Select File to Embed]
+    
+    EnterText --> SelectCarrier{Select Carrier}
+    SelectFile --> SelectCarrier
+    
+    SelectCarrier -->|Image| EmbedImage[Embed in Image]
+    SelectCarrier -->|Audio| EmbedAudio[Embed in Audio]
+    SelectCarrier -->|Video| EmbedVideo[Embed in Video]
+    
+    EmbedImage --> ProcessHide[Processing...]
+    EmbedAudio --> ProcessHide
+    EmbedVideo --> ProcessHide
+    
+    ProcessHide --> SaveOutput([Save Stego File])
+    
+    %% Extract Data Path
+    MainMenu -->|2. Extract Data| SelectExtractCarrier{Select Carrier}
+    
+    SelectExtractCarrier -->|Image| InputImage[Input Stego Image]
+    SelectExtractCarrier -->|Audio| InputAudio[Input Stego Audio]
+    SelectExtractCarrier -->|Video| InputVideo[Input Stego Video]
+    
+    InputImage --> ProcessExtract[Processing...]
+    InputAudio --> ProcessExtract
+    InputVideo --> ProcessExtract
+    
+    ProcessExtract --> RevealData([Reveal Secret Data])
 ```
 
 ---
