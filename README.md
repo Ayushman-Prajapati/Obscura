@@ -1,43 +1,101 @@
 # Obscura
 
-**Hide Anything. Reveal Everything.**
+> **Hide Anything. Reveal Everything.**
 
-Obscura is a Python-based steganography tool that allows you to hide text or files inside Images, Audio, and Video files.
+**Obscura** is a powerful, cross-platform steganography suite designed for security researchers, CTF players, and privacy enthusiasts. It allows you to conceal secret text or arbitrary files within **Images**, **Audio**, and **Video** files using Least Significant Bit (LSB) encoding.
 
-## Features
+---
 
-- **Image Steganography**: Hide data in the Least Significant Bits (LSB) of image pixels.
-- **Audio Steganography**: Hide data in the LSB of audio samples (WAV/MP3).
-- **Video Steganography**: Hide data in the LSB of video frames.
-- **File Embedding**: Automatically wraps any file type as Base64 text to embed it into a carrier.
+## 🚀 Features
 
-## Installation
+-   **🖼️ Image Steganography**: Embed data into PNG, JPG, and BMP images (Output as PNG to preserve data).
+-   **🎵 Audio Steganography**: Hide secrets in WAV and MP3 audio files.
+-   **🎥 Video Steganography**: Frame-by-frame data embedding in MP4, AVI, and MKV videos.
+-   **📁 Universal File Embedding**: Automatically wraps **any file type** (PDF, ZIP, EXE, etc.) into a Base64 payload for embedding.
+-   **💻 Cross-Platform**: Fully compatible with **Linux**, **Windows**, and **macOS**.
 
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/yourusername/obscura.git
-    cd obscura
-    ```
+---
 
-2.  Install dependencies:
-    ```bash
+## 🛠️ Installation
+
+### Prerequisites
+-   **Python 3.8+**
+-   **FFmpeg** (Required for audio/video processing)
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Ayushman-Prajapati/obscura.git
+cd obscura
+```
+
+### 2. Install Dependencies
+**Linux / macOS:**
+```bash
+# Install FFmpeg
+sudo apt install ffmpeg         # Debian/Ubuntu
+brew install ffmpeg             # macOS
+
+# Install Python packages
+pip3 install -r requirements.txt
+```
+
+**Windows:**
+1.  Download and install [FFmpeg](https://ffmpeg.org/download.html) and add it to your System PATH.
+2.  Install Python packages:
+    ```powershell
     pip install -r requirements.txt
     ```
 
-    *Note: You also need `ffmpeg` installed on your system for audio/video processing.*
+---
 
-## Usage
+## 📖 Usage
 
-Run the main script:
+Obscura is designed to be simple and interactive. Just run the main script:
 
 ```bash
 python obscura.py
 ```
 
-Follow the interactive menu to:
-1.  **Hide data**: Choose what to hide (Text or File) and where to hide it (Image, Audio, or Video).
-2.  **Extract data**: Choose the carrier type to extract hidden information.
+Follow the on-screen menu to **Hide** or **Extract** data.
 
-## Disclaimer
+### 🔄 Workflow
 
-This tool is for educational purposes only. Use responsibly.
+```mermaid
+graph TD
+    Start([Start Obscura]) --> Menu{Main Menu}
+    Menu -->|1. Hide Data| Input[Select Input Type]
+    Input -->|Text| Payload[Enter Text]
+    Input -->|File| Payload[Select File to Embed]
+    Payload --> Carrier[Select Carrier Media\n(Image/Audio/Video)]
+    Carrier --> Process[Processing...]
+    Process --> Output([Save Stego File])
+    
+    Menu -->|2. Extract Data| Extract[Select Carrier Type]
+    Extract --> StegoFile[Input Stego File]
+    StegoFile --> Reveal([Reveal Secret Data])
+```
+
+---
+
+## 📊 Supported Formats
+
+| Module | Supported Inputs | Output Format | Technique |
+| :--- | :--- | :--- | :--- |
+| **Image** | PNG, JPG, JPEG, BMP | `.png` | LSB (Pixel-wise) |
+| **Audio** | WAV, MP3 | `.wav` / `.mp3` | LSB (Sample-wise) |
+| **Video** | MP4, AVI, MKV | `.avi` | LSB (Frame-wise) |
+
+---
+
+## ⚠️ Disclaimer
+
+This tool is intended for **educational and research purposes only**. The author is not responsible for any misuse of this tool. Please use it responsibly and adhere to your local laws and regulations regarding data privacy and encryption.
+
+---
+
+## 👤 Author
+
+**Ayushman Prajapati**
+-   [GitHub Profile](https://github.com/Ayushman-Prajapati)
+
+---

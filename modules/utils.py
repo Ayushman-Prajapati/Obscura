@@ -14,8 +14,11 @@ def choose_file(folder):
 
     for i, f in enumerate(files, start=1):
         print(f"{i}. {f}")
+    print("0. Back")
 
-    choice = input("Select file number: ")
+    choice = input("Select file number (0 to go back): ")
+    if choice == "0":
+        return None
     if not choice.isdigit() or int(choice) not in range(1, len(files)+1):
         print("[!] Invalid choice.")
         return None

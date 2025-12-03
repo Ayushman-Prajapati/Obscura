@@ -74,26 +74,26 @@ def what_to_hide_menu():
     print(colored("What data do you want to hide?", "yellow"))
     print("1. Text")
     print("2. File (any type)  ← gets Base64-wrapped")
-    print("3. Back")
-    return input(colored("\nEnter choice (1/2/3): ", "green")).strip()
+    print("0. Back")
+    return input(colored("\nEnter choice (1/2/0): ", "green")).strip()
 
 def where_to_hide_menu():
     clear(); print_static_banner()
     print(colored("Choose a carrier (where to hide):", "yellow"))
-    print("1. Image")
-    print("2. Audio (WAV)")
-    print("3. Video (MP4/AVI)")
-    print("4. Back")
-    return input(colored("\nEnter choice (1/2/3/4): ", "green")).strip()
+    print("1. Image (PNG, JPG, BMP -> PNG)")
+    print("2. Audio (WAV, MP3)")
+    print("3. Video (MP4, AVI, MKV -> AVI)")
+    print("0. Back")
+    return input(colored("\nEnter choice (1/2/3/0): ", "green")).strip()
 
 def extract_from_menu():
     clear(); print_static_banner()
     print(colored("Extract from:", "yellow"))
-    print("1. Image")
-    print("2. Audio")
-    print("3. Video")
-    print("4. Back")
-    return input(colored("\nEnter choice (1/2/3/4): ", "green")).strip()
+    print("1. Image (PNG, JPG, BMP)")
+    print("2. Audio (WAV, MP3)")
+    print("3. Video (AVI, MP4, MKV)")
+    print("0. Back")
+    return input(colored("\nEnter choice (1/2/3/0): ", "green")).strip()
 
 # ---------- Helpers ----------
 def ensure_dirs():
@@ -106,7 +106,8 @@ def pick_text():
     print(colored("\nProvide secret text:", "yellow"))
     print("1. Pick a file from steg_inputs/text")
     print("2. Type it now")
-    ch = input("Choice (1/2): ").strip()
+    print("0. Back")
+    ch = input("Choice (1/2/0): ").strip()
     if ch == "1":
         path = utils.choose_file("steg_inputs/text")
         if not path: return None
@@ -114,6 +115,8 @@ def pick_text():
             return f.read()
     elif ch == "2":
         return input("\nEnter text to hide: ")
+    elif ch == "0":
+        return None
     else:
         print(colored("[!] Invalid choice.", "red")); return None
 
@@ -135,7 +138,9 @@ def do_hide_text_into_carrier(secret_text):
         if carrier == "1":
             img = utils.choose_file("steg_inputs/images")
             if not img: return
-            out = os.path.join("steg_outputs/images", f"stego_{os.path.basename(img)}")
+            # Force PNG output to prevent data loss from JPEG compression
+            base_name = os.path.splitext(os.path.basename(img))[0]
+            out = os.path.join("steg_outputs/images", f"stego_{base_name}.png")
             os.makedirs(os.path.dirname(out), exist_ok=True)
             image_stego.hide_text_in_image(img, secret_text, out)
             break
@@ -149,11 +154,13 @@ def do_hide_text_into_carrier(secret_text):
         elif carrier == "3":
             vid = utils.choose_file("steg_inputs/video")
             if not vid: return
-            out = os.path.join("steg_outputs/video", f"stego_{os.path.basename(vid)}")
+            # Force AVI output for FFV1 codec compatibility
+            base_name = os.path.splitext(os.path.basename(vid))[0]
+            out = os.path.join("steg_outputs/video", f"stego_{base_name}.avi")
             os.makedirs(os.path.dirname(out), exist_ok=True)
             video_stego.hide_text_in_video(vid, secret_text, out)
             break
-        elif carrier == "4":
+        elif carrier == "0":
             break
         else:
             print(colored("[!] Invalid option.", "red")); time.sleep(0.8)
@@ -181,7 +188,7 @@ def run_obscura():
                     wrapped = pick_file_as_base64()
                     if wrapped: do_hide_text_into_carrier(wrapped)
                     break
-                elif what == "3":
+                elif what == "0":
                     break
                 else:
                     print(colored("[!] Invalid option.", "red")); time.sleep(0.8)
@@ -201,7 +208,7 @@ def run_obscura():
                 vid = utils.choose_file("steg_outputs/video") or utils.choose_file("steg_inputs/video")
                 if vid: video_stego.extract_text_from_video(vid)
                 print(colored("\n[i] If the output starts with 'OBSCURA_FILE::<name>::<base64>', copy the base64 and decode to recover the file.", "cyan"))
-            elif src == "4":
+            elif src == "0":
                 pass
             else:
                 print(colored("[!] Invalid option.", "red"))

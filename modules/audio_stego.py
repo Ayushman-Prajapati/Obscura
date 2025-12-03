@@ -92,10 +92,76 @@ def extract_text_from_audio(audio_path):
             chars.append("?")
 
     decoded = ''.join(chars)
+    
+    # Support multiple delimiters from different steganography tools
+    delimiters = [
+        "###END###",           # Obscura default
+        "\x00\x00\x00",        # Null bytes (common)
+        "EOF",                 # Simple EOF marker
+        "<<<END>>>",           # Alternative marker
+        "---END---",           # Another alternative
+    ]
+    
+    found = False
+    found_delimiter = None
+    
+    # Check all delimiters
+    for delim in delimiters:
+        if delim in decoded:
+            message = decoded.split(delim)[0]
+            
+            # Validate the extracted message to avoid false positives
+            if len(message) > 0:
+                printable_count = sum(1 for c in message if 32 <= ord(c) <= 126 or c in ['\n', '\t', '\r'])
+                printable_pct = (printable_count / len(message) * 100)
+                
+                # If message is very short or has low printable ratio with null delimiter, it might be false positive
+                if len(message) < 3 and delim == "\x00\x00\x00":
+                    continue
+                elif printable_pct < 30 and delim == "\x00\x00\x00":
+                    continue
+                else:
+                    found = True
+                    found_delimiter = delim
+                    print("\n[+] Extracted Text:\n")
+                    print(message)
+                    break
+    
+    if not found:
+        # Show preview of extracted data to help diagnose the issue
+        print("[!] No valid delimiter found.")
+        print("[*] Showing first 500 characters of extracted LSB data:")
+        print("-" * 60)
+        
+        preview = decoded[:500]
+        # Count printable vs non-printable characters
+        printable_count = sum(1 for c in preview if 32 <= ord(c) <= 126 or c in ['\n', '\t', '\r'])
+        printable_pct = (printable_count / len(preview) * 100) if preview else 0
+        
+        # Display preview with special characters shown
+        display = ""
+        for char in preview:
+            if 32 <= ord(char) <= 126 or char in ['\n', '\t']:
+                display += char
+            elif char == '\r':
+                display += '\\r'
+            elif char == '\0':
+                display += '\\0'
+            else:
+                display += f'[{ord(char)}]'
+        
+        print(display)
+        print("-" * 60)
+        print(f"[*] Printable characters: {printable_count}/{len(preview)} ({printable_pct:.1f}%)")
+        
+        if printable_pct < 50:
+            print("\n[!] WARNING: Less than 50% printable characters detected!")
+            print("    Possible reasons:")
+            print("    1. No steganography data in this audio file")
+            print("    2. Audio was created with a different steganography tool")
+            print("    3. Audio was re-encoded after data was embedded (MP3 compression)")
+            print("    4. Different extraction method required")
+        else:
+            print("\n[*] Data appears to contain text, but uses an unknown delimiter.")
+            print("    Try manually inspecting the preview above for the hidden message.")
 
-    if "###END###" in decoded:
-        message = decoded.split("###END###")[0]
-        print("\n[+] Extracted Text:\n")
-        print(message)
-    else:
-        print("[!] No hidden data found (delimiter not detected).")
