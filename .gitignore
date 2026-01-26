@@ -1,6 +1,12 @@
 __pycache__/
 *.pyc
-steg_inputs/
-steg_outputs/
+# Ignore contents of steg_inputs but keep the structure
+steg_inputs/**/*
+!steg_inputs/**/.gitkeep
+
+# Ignore contents of steg_outputs but keep the structure
+steg_outputs/**/*
+!steg_outputs/**/.gitkeep
+
 .vscode/
 .gemini/

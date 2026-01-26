@@ -57,6 +57,22 @@ python obscura.py
 ```
 
 Follow the on-screen menu to **Hide** or **Extract** data.
+    
+### 📂 Directory Structure
+
+Obscura automatically creates the following directories:
+-   `steg_inputs/`: Place your source files here (images, audio, video, text).
+-   `steg_outputs/`: The processed files (stego-images, etc.) will be saved here.
+
+### ⚡ Quick Start with Sample Data
+
+Don't have files to test? No problem!
+1.  Run `python obscura.py`
+2.  Select **Option 4: Generate Sample Data**
+3.  This will create:
+    -   `steg_inputs/text/sample_secret.txt`
+    -   `steg_inputs/images/sample_image.png`
+4.  Now you can use these to test the "Hide Data" feature immediately.
 
 ### 🔄 Workflow
 
